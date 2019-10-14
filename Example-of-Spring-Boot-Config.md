@@ -109,7 +109,7 @@ public SnapshotStrategy snapshotStrategy() {
     return new TimeBasedSnapshotStrategy(Duration.ofMillis(SNAPHOT_AFTER_DURATION));
 }
 
-// of just
+// or just
 
 @Bean
 public SnapshotStrategy snapshotStrategy() {
@@ -117,3 +117,108 @@ public SnapshotStrategy snapshotStrategy() {
 }
 ```
 
+To handle commands we need a command handler component. 
+It accepts commands via command bus:
+
+```java
+@Bean
+public CommandBus commandBus() {
+    return new SyncCommandBus();
+}
+```
+
+After that, you can create a component as usual:
+```java
+@Component
+public class StockHandler extends CommandHandler {
+    
+    @Autowire
+    public StockHandler(@Nonnull JEventStore store, @Nonnull CommandBus bus) {
+        super(store, bus);
+    }
+
+    // or
+    @Autowire
+    public StockHandler(@Nonnull AggregateStore aggregateStore, @Nonnull CommandBus bus) {
+        super(aggregateStore, bus);
+    }
+
+```
+
+There another 2 top-level components left:
+1) Projector - make custom data view the easy way
+2) Saga - call appropriate action on event store changes
+
+They require 2 additional beans to be declared in config:
+```java
+@Bean
+public Offset offset() {
+    return new InMemoryOffset();
+}
+    
+// or
+
+@Bean
+public Offset offset(DataSource dataSource) {
+    return new JdbcOffset(dataSource);
+}
+
+// or
+
+@Bean
+public Offset offset(RedissonClient client) {
+    return new RedisOffset(client);
+}
+```
+and
+
+```java
+@Bean
+public Lock lock() {
+    return new InMemoryReentrantLock();
+}
+
+// or
+    
+@Bean
+public Lock lock(DataSource dataSource) {
+    return new JdbcLock(dataSource);
+}
+    
+// or
+
+@Bean
+public Lock lock(RedissonClient client) {
+    return new RedisReentrantLock(client);
+}
+```
+That's all. Now you can declare components as follows:
+
+```java
+@Service
+public class StockProjector extends Projector {
+
+    @Autowire
+    public StockProjector(@Nonnull JEventStore store, @Nonnull Offset offset, @Nonnull Lock lock) {
+        super(store, offset, lock);
+    }
+```
+
+```java
+@Service
+public class StockSaga extends Saga {
+
+    @Autowire // stateless version
+    public OrderSaga(@Nonnull JEventStore store, @Nonnull Offset offset, @Nonnull Lock lock) {
+        super(store, offset, lock);
+    }
+    
+    //or 
+
+    @Autowire // stateful version
+    public OrderSaga(@Nonnull AggregateStore aggregateStore, @Nonnull Offset offset, @Nonnull Lock lock) {
+        super(aggregateStore, offset, lock);
+    }
+```
+
+That's all.
