@@ -28,8 +28,7 @@ public StoreProvider storeProvider(DataSource dataSource, SerializationOption[] 
 
 @Bean(destroyMethod = "close")
 public StoreProvider storeProvider(EntityManagerFactory entityManagerFactory, SerializationOption[] options) {
-    // or byte[].class instead of String.class
-    return new JpaStoreProvider<>(entityManagerFactory, String.class, options);
+    return new JpaStoreProvider<>(entityManagerFactory, options);
 }
 
 // or
@@ -49,7 +48,7 @@ public SerializationOption[] serializationOptions() {
     registry.addAlias(ItemCreated.class, ItemCreated.class.getSimpleName());
     registry.addAlias(ItemRemoved.class, "ItemRemoved");
     registry.addAlias(OrderPlaced.class, "Any other name I want");
-    return new SerializationOption[]{registry};
+    return new SerializationOption[]{registry, Format.JSON_JACKSON};
 }
 ```
 If you plan to make some validation against aggregate state you need an `AggregateStore` component:
@@ -85,7 +84,7 @@ public SnapshotProvider snapshotProvider() {
 
 @Bean
 public SnapshotProvider snapshotProvider(DataSource dataSource) {
-    return new JdbcSnapshotProvider<>(dataSource, String.class);
+    return new JdbcSnapshotProvider<>(dataSource);
 }
 
 // or
