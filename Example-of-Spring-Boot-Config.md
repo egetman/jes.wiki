@@ -20,8 +20,7 @@ JEventStore accepts a StoreProvider as an underlying component that handles all 
 ```java
 @Bean(destroyMethod = "close")
 public StoreProvider storeProvider(DataSource dataSource, SerializationOption[] options) {
-    // or byte[].class instead of String.class
-    return new JdbcStoreProvider<>(dataSource, String.class, options);
+    return new JdbcStoreProvider<>(dataSource, options);
 }
 
 // or
